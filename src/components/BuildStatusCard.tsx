@@ -1,0 +1,140 @@
+import { CheckCircle2, XCircle, Clock, AlertTriangle, Settings2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { BuildStatus, WorkflowRun } from '@/lib/github';
+import { cn } from '@/lib/utils';
+
+interface BuildStatusCardProps {
+  status: BuildStatus | null;
+  workflowRun: WorkflowRun | null;
+  isLoading: boolean;
+}
+
+const statusConfig = {
+  success: {
+    icon: CheckCircle2,
+    text: 'BUILD SUCCESS',
+    emoji: '✅',
+    className: 'text-success border-success/30 glow-success',
+    bgClassName: 'bg-success/5',
+  },
+  failure: {
+    icon: XCircle,
+    text: 'BUILD FAILED',
+    emoji: '❌',
+    className: 'text-destructive border-destructive/30 glow-failure',
+    bgClassName: 'bg-destructive/5',
+  },
+  cancelled: {
+    icon: XCircle,
+    text: 'BUILD CANCELLED',
+    emoji: '❌',
+    className: 'text-destructive border-destructive/30 glow-failure',
+    bgClassName: 'bg-destructive/5',
+  },
+  pending: {
+    icon: Clock,
+    text: 'BUILD IN PROGRESS',
+    emoji: '⏳',
+    className: 'text-primary border-primary/30 glow-accent',
+    bgClassName: 'bg-primary/5',
+  },
+  error: {
+    icon: AlertTriangle,
+    text: 'STATUS UNAVAILABLE',
+    emoji: '⚠️',
+    className: 'text-muted-foreground border-border',
+    bgClassName: 'bg-muted/5',
+  },
+  config_error: {
+    icon: Settings2,
+    text: 'CONFIGURATION ERROR',
+    emoji: '⚙️',
+    className: 'text-destructive border-destructive/30',
+    bgClassName: 'bg-destructive/5',
+  },
+  no_runs: {
+    icon: Clock,
+    text: 'NO WORKFLOW RUNS',
+    emoji: '📭',
+    className: 'text-muted-foreground border-border',
+    bgClassName: 'bg-muted/5',
+  },
+};
+
+export function BuildStatusCard({ status, workflowRun, isLoading }: BuildStatusCardProps) {
+  const config = status ? statusConfig[status] : null;
+
+  if (isLoading && !status) {
+    return (
+      <Card className="relative overflow-hidden border-border/50 bg-card p-8 md:p-12">
+        <div className="flex flex-col items-center justify-center gap-4">
+          <div className="h-16 w-16 animate-spin rounded-full border-4 border-muted border-t-primary" />
+          <p className="font-mono text-sm text-muted-foreground">Fetching build status...</p>
+        </div>
+      </Card>
+    );
+  }
+
+  if (!config) {
+    return (
+      <Card className="relative overflow-hidden border-border/50 bg-card p-8 md:p-12">
+        <div className="flex flex-col items-center justify-center gap-4">
+          <Settings2 className="h-16 w-16 text-muted-foreground" />
+          <p className="font-mono text-sm text-muted-foreground">Configure repository to view status</p>
+        </div>
+      </Card>
+    );
+  }
+
+  const Icon = config.icon;
+
+  return (
+    <Card 
+      className={cn(
+        "relative overflow-hidden border-2 transition-all duration-500",
+        config.className,
+        config.bgClassName,
+        isLoading && "opacity-70"
+      )}
+    >
+      <div className="p-8 md:p-12">
+        <div className="flex flex-col items-center justify-center gap-6">
+          <div className={cn(
+            "relative",
+            status === 'pending' && "animate-pulse-glow"
+          )}>
+            <Icon className="h-20 w-20 md:h-24 md:w-24" strokeWidth={1.5} />
+          </div>
+          
+          <div className="text-center">
+            <h2 className="font-mono text-2xl font-bold tracking-wider md:text-4xl">
+              {config.text} {config.emoji}
+            </h2>
+            
+            {workflowRun && (
+              <div className="mt-4 space-y-2">
+                <p className="font-mono text-sm text-muted-foreground">
+                  Workflow: <span className="text-foreground">{workflowRun.name}</span>
+                </p>
+                <p className="font-mono text-sm text-muted-foreground">
+                  Branch: <span className="text-primary">{workflowRun.head_branch}</span>
+                </p>
+                <a 
+                  href={workflowRun.html_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block font-mono text-xs text-primary hover:underline"
+                >
+                  View on GitHub →
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      
+      {/* Decorative gradient overlay */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/20 to-transparent" />
+    </Card>
+  );
+}
