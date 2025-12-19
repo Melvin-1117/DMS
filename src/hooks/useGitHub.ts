@@ -8,32 +8,40 @@ import {
   fetchRecentCommits 
 } from '@/lib/github';
 
-const STORAGE_KEY = 'github-monitor-config';
-
-export function useGitHubConfig() {
-  const [config, setConfig] = useState<GitHubConfig | null>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch {
-        return null;
-      }
-    }
-    return null;
+export function useGitHubConfig(): [GitHubConfig, (config: GitHubConfig) => void] {
+  const [config, setConfig] = useState<GitHubConfig>({
+    token: import.meta.env.VITE_GITHUB_TOKEN || localStorage.getItem('github_token') || '',
+    owner: import.meta.env.VITE_GITHUB_OWNER || localStorage.getItem('github_owner') || '',
+    repo: import.meta.env.VITE_GITHUB_REPO || localStorage.getItem('github_repo') || '',
   });
 
-  const saveConfig = useCallback((newConfig: GitHubConfig) => {
+  const saveConfig = (newConfig: GitHubConfig) => {
+    if (!import.meta.env.VITE_GITHUB_TOKEN) {
+      localStorage.setItem('github_token', newConfig.token);
+    }
+    if (!import.meta.env.VITE_GITHUB_OWNER) {
+      localStorage.setItem('github_owner', newConfig.owner);
+    }
+    if (!import.meta.env.VITE_GITHUB_REPO) {
+      localStorage.setItem('github_repo', newConfig.repo);
+    }
     setConfig(newConfig);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
+  };
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setConfig({
+        token: import.meta.env.VITE_GITHUB_TOKEN || localStorage.getItem('github_token') || '',
+        owner: import.meta.env.VITE_GITHUB_OWNER || localStorage.getItem('github_owner') || '',
+        repo: import.meta.env.VITE_GITHUB_REPO || localStorage.getItem('github_repo') || '',
+      });
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
-  const clearConfig = useCallback(() => {
-    setConfig(null);
-    localStorage.removeItem(STORAGE_KEY);
-  }, []);
-
-  return { config, saveConfig, clearConfig };
+  return [config, saveConfig];
 }
 
 export function useGitHubData(config: GitHubConfig | null) {
