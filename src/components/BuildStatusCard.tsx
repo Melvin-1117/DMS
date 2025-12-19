@@ -1,6 +1,6 @@
 import { CheckCircle2, XCircle, Clock, AlertTriangle, Settings2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { BuildStatus, WorkflowRun } from '@/lib/github';
+import { BuildStatus, WorkflowRun, calculateDuration } from '@/lib/github';
 import { cn } from '@/lib/utils';
 
 interface BuildStatusCardProps {
@@ -119,11 +119,50 @@ export function BuildStatusCard({ status, workflowRun, isLoading }: BuildStatusC
                 <p className="font-mono text-sm text-muted-foreground">
                   Branch: <span className="text-primary">{workflowRun.head_branch}</span>
                 </p>
+                
+                {/* Duration */}
+                {workflowRun.started_at && (
+                  <p className="font-mono text-sm text-muted-foreground">
+                    Duration: <span className="text-foreground">
+                      {calculateDuration(workflowRun.started_at, workflowRun.updated_at) || 'N/A'}
+                    </span>
+                  </p>
+                )}
+
+                {/* Job Steps Summary for Pending Builds */}
+                {status === 'pending' && workflowRun.jobs && workflowRun.jobs.length > 0 && (
+                  <div className="mt-3 pt-3 border-t border-border/50">
+                    <p className="font-mono text-xs text-muted-foreground mb-2">Current Steps:</p>
+                    {workflowRun.jobs.map((job, idx) => {
+                      const activeStep = job.steps?.find(
+                        (step) => step.status === 'in_progress' || step.status === 'queued'
+                      );
+                      const completedSteps = job.steps?.filter((step) => step.status === 'completed').length || 0;
+                      const totalSteps = job.steps?.length || 0;
+                      
+                      if (activeStep) {
+                        return (
+                          <p key={idx} className="font-mono text-xs text-primary">
+                            {job.name}: Step {activeStep.number}/{totalSteps} - {activeStep.name}
+                          </p>
+                        );
+                      } else if (completedSteps > 0) {
+                        return (
+                          <p key={idx} className="font-mono text-xs text-muted-foreground">
+                            {job.name}: {completedSteps}/{totalSteps} steps completed
+                          </p>
+                        );
+                      }
+                      return null;
+                    })}
+                  </div>
+                )}
+
                 <a 
                   href={workflowRun.html_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block font-mono text-xs text-primary hover:underline"
+                  className="inline-block font-mono text-xs text-primary hover:underline mt-2"
                 >
                   View on GitHub →
                 </a>

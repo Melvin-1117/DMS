@@ -1,6 +1,7 @@
-import { GitCommit, User } from 'lucide-react';
+import { GitCommit, User, FileText } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Commit, formatRelativeTime, truncateMessage } from '@/lib/github';
 import { cn } from '@/lib/utils';
 
@@ -98,6 +99,21 @@ export function CommitFeed({ commits, isLoading }: CommitFeedProps) {
                     <span className="font-mono text-xs text-primary/70">
                       {commit.sha.substring(0, 7)}
                     </span>
+                    <a
+                      href={`${commit.html_url}/files`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1"
+                    >
+                      <Badge 
+                        variant="outline" 
+                        className="h-5 px-1.5 text-xs border-border/50 hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
+                      >
+                        <FileText className="h-3 w-3" />
+                        <span className="hidden sm:inline">Files</span>
+                      </Badge>
+                    </a>
                   </div>
                 </div>
               </div>

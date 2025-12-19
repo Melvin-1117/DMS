@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { BuildStatusCard } from '@/components/BuildStatusCard';
 import { CommitFeed } from '@/components/CommitFeed';
 import { ConfigModal } from '@/components/ConfigModal';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useGitHubConfig, useGitHubData } from '@/hooks/useGitHub';
 import { cn } from '@/lib/utils';
 
@@ -53,6 +54,8 @@ const Index = () => {
                   <span className="font-mono">{formatLastUpdated()}</span>
                 </div>
               )}
+              
+              <ThemeToggle />
               
               <Button
                 variant="outline"

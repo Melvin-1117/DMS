@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GitHubConfig } from '../hooks/useGitHub';
+import { Button } from '@/components/ui/button';
 
 interface ConfigModalProps {
   isOpen: boolean;
@@ -8,13 +9,27 @@ interface ConfigModalProps {
   currentConfig: GitHubConfig;
 }
 
-const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, onSave, currentConfig }) => {
+interface ConfigModalWrapperProps {
+  config: GitHubConfig | null;
+  onSave: (config: GitHubConfig) => void;
+  onClear?: () => void;
+}
+
+const ConfigModalBase: React.FC<ConfigModalProps> = ({ isOpen, onClose, onSave, currentConfig }) => {
   const [config, setConfig] = useState<GitHubConfig>(currentConfig);
+
+  useEffect(() => {
+    setConfig(currentConfig);
+  }, [currentConfig]);
 
   const isTokenFromEnv = !!import.meta.env.VITE_GITHUB_TOKEN;
 
   const handleSave = () => {
-    onSave(config);
+    onSave({
+      token: config.token.trim(),
+      owner: config.owner.trim(),
+      repo: config.repo.trim(),
+    });
     onClose();
   };
 
@@ -72,4 +87,47 @@ const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, onSave, curr
   );
 };
 
-export default ConfigModal;
+export const ConfigModal: React.FC<ConfigModalWrapperProps> = ({ config, onSave, onClear }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const defaultConfig: GitHubConfig = {
+    token: config?.token || '',
+    owner: config?.owner || '',
+    repo: config?.repo || '',
+  };
+
+  const handleSave = (newConfig: GitHubConfig) => {
+    onSave(newConfig);
+    setIsOpen(false);
+  };
+
+  return (
+    <>
+      <Button
+        variant={config ? "outline" : "default"}
+        size="sm"
+        onClick={() => setIsOpen(true)}
+        className="gap-2"
+      >
+        {config ? 'Configure' : 'Get Started'}
+      </Button>
+      {config && onClear && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onClear}
+          className="ml-2"
+        >
+          Clear
+        </Button>
+      )}
+      <ConfigModalBase
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        onSave={handleSave}
+        currentConfig={defaultConfig}
+      />
+    </>
+  );
+};
+
+export default ConfigModalBase;
