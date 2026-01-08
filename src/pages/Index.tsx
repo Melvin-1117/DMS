@@ -1,15 +1,23 @@
+import { useState, useCallback, useEffect } from 'react';
 import { RefreshCw, Github, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BuildStatusCard } from '@/components/BuildStatusCard';
 import { CommitFeed } from '@/components/CommitFeed';
+import { DeploymentCard } from '@/components/DeploymentCard';
 import { ConfigModal } from '@/components/ConfigModal';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useGitHubConfig, useGitHubData } from '@/hooks/useGitHub';
+import { fetchRecentCommits, GitHubConfig } from '@/lib/github';
 import { cn } from '@/lib/utils';
 
 const Index = () => {
-  const { config, saveConfig, clearConfig } = useGitHubConfig();
-  const { buildStatus, workflowRun, commits, isLoading, lastUpdated, refresh } = useGitHubData(config);
+  const { config, configs, activeConfig, saveConfig, addConfig, removeConfig, setActiveConfig, clearConfig } = useGitHubConfig();
+  const { buildStatus, workflowRun, commits, deployments, isLoading, lastUpdated, refresh } = useGitHubData(activeConfig);
+  const [commitPage, setCommitPage] = useState(1);
+  const [allCommits, setAllCommits] = useState(commits);
+  const [isLoadingMoreCommits, setIsLoadingMoreCommits] = useState(false);
+  const [hasMoreCommits, setHasMoreCommits] = useState(true);
 
   const formatLastUpdated = () => {
     if (!lastUpdated) return null;
@@ -19,6 +27,51 @@ const Index = () => {
       second: '2-digit',
     });
   };
+
+  // Reset commits and page when switching repositories
+  useEffect(() => {
+    setAllCommits([]);
+    setCommitPage(1);
+    setHasMoreCommits(true);
+  }, [activeConfig?.id]);
+
+  // Update commits when they change (only if we have an active config)
+  useEffect(() => {
+    if (activeConfig && commits) {
+      setAllCommits(commits);
+      setCommitPage(1);
+      // If we got exactly 5 commits, there might be more
+      setHasMoreCommits(commits.length >= 5);
+    } else if (!activeConfig) {
+      setAllCommits([]);
+      setCommitPage(1);
+      setHasMoreCommits(true);
+    }
+  }, [commits, activeConfig]);
+
+  const handleLoadMoreCommits = useCallback(async () => {
+    if (!activeConfig || isLoadingMoreCommits || !hasMoreCommits) return;
+    
+    setIsLoadingMoreCommits(true);
+    try {
+      const nextPage = commitPage + 1;
+      const newCommits = await fetchRecentCommits(activeConfig, 5, nextPage);
+      if (newCommits.length > 0) {
+        setAllCommits(prev => [...prev, ...newCommits]);
+        setCommitPage(nextPage);
+        // If we got fewer than 5 commits, there are no more
+        setHasMoreCommits(newCommits.length >= 5);
+      } else {
+        // No more commits available
+        setHasMoreCommits(false);
+      }
+    } catch (error) {
+      console.error('Error loading more commits:', error);
+      setHasMoreCommits(false);
+    } finally {
+      setIsLoadingMoreCommits(false);
+    }
+  }, [activeConfig, commitPage, isLoadingMoreCommits, hasMoreCommits]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -38,15 +91,33 @@ const Index = () => {
                 <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
                   CI/CD Monitor
                 </h1>
-                {config && (
+                {activeConfig && (
                   <p className="font-mono text-xs text-muted-foreground">
-                    {config.owner}/{config.repo}
+                    {activeConfig.name || `${activeConfig.owner}/${activeConfig.repo}`}
                   </p>
                 )}
               </div>
             </div>
 
             <div className="flex items-center gap-2">
+              {/* Repository Switcher */}
+              {configs.length > 1 && (
+                <Select
+                  value={activeConfig?.id || ''}
+                  onValueChange={(value) => setActiveConfig(value)}
+                >
+                  <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Select repository" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {configs.map((repo) => (
+                      <SelectItem key={repo.id} value={repo.id || ''}>
+                        {repo.name || `${repo.owner}/${repo.repo}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               {lastUpdated && (
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Clock className="h-3 w-3" />
@@ -61,7 +132,7 @@ const Index = () => {
                 variant="outline"
                 size="sm"
                 onClick={refresh}
-                disabled={isLoading || !config}
+                disabled={isLoading || !activeConfig}
                 className="gap-2 border-border/50 bg-secondary/50 hover:bg-secondary hover:border-primary/50"
               >
                 <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
@@ -69,8 +140,11 @@ const Index = () => {
               </Button>
               
               <ConfigModal
-                config={config}
+                config={activeConfig}
+                configs={configs}
                 onSave={saveConfig}
+                onAdd={addConfig}
+                onRemove={removeConfig}
                 onClear={clearConfig}
               />
             </div>
@@ -88,15 +162,28 @@ const Index = () => {
             />
           </section>
 
+          {/* Deployment Card */}
+          {activeConfig && (
+            <section className="animate-fade-in" style={{ animationDelay: '150ms' }}>
+              <DeploymentCard deployments={deployments} isLoading={isLoading} />
+            </section>
+          )}
+
           {/* Commit Feed */}
-          {config && (
-            <section className="animate-fade-in" style={{ animationDelay: '100ms' }}>
-              <CommitFeed commits={commits} isLoading={isLoading} />
+          {activeConfig && (
+            <section className="animate-fade-in" style={{ animationDelay: '200ms' }}>
+              <CommitFeed 
+                commits={allCommits} 
+                isLoading={isLoading && allCommits.length === 0}
+                onLoadMore={handleLoadMoreCommits}
+                hasMore={hasMoreCommits && allCommits.length > 0}
+                isLoadingMore={isLoadingMoreCommits}
+              />
             </section>
           )}
 
           {/* Empty state when not configured */}
-          {!config && (
+          {!activeConfig && (
             <section className="animate-fade-in rounded-lg border border-dashed border-border/50 bg-card/50 p-8 text-center" style={{ animationDelay: '100ms' }}>
               <div className="mx-auto max-w-sm">
                 <Github className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
@@ -105,8 +192,11 @@ const Index = () => {
                   Configure your GitHub repository to start monitoring your CI/CD pipeline and recent commits.
                 </p>
                 <ConfigModal
-                  config={config}
+                  config={activeConfig}
+                  configs={configs}
                   onSave={saveConfig}
+                  onAdd={addConfig}
+                  onRemove={removeConfig}
                   onClear={clearConfig}
                 />
               </div>

@@ -2,6 +2,13 @@ export interface GitHubConfig {
   token: string;
   owner: string;
   repo: string;
+  id?: string; // Unique identifier for multi-repo support
+  name?: string; // Display name for the repository
+}
+
+export interface MultiRepoConfig {
+  repos: GitHubConfig[];
+  activeRepoId: string | null;
 }
 
 export type BuildStatus = 
@@ -65,6 +72,28 @@ export interface Commit {
   html_url: string;
   commit: CommitDetails;
   author: CommitUser | null;
+  status?: CommitStatus | null;
+}
+
+export interface CommitStatus {
+  state: 'success' | 'failure' | 'pending' | 'error';
+  context?: string;
+  description?: string;
+  target_url?: string;
+}
+
+export interface Deployment {
+  id: number;
+  environment: string;
+  state: 'success' | 'failure' | 'pending' | 'in_progress' | 'queued' | 'waiting' | 'cancelled';
+  created_at: string;
+  updated_at: string;
+  ref: string;
+  sha: string;
+  task: string;
+  description: string | null;
+  original_environment: string;
+  url: string;
 }
 
 export async function fetchGitHubAPI(endpoint: string, config: GitHubConfig) {
@@ -72,6 +101,7 @@ export async function fetchGitHubAPI(endpoint: string, config: GitHubConfig) {
   const response = await fetch(`https://api.github.com${endpoint}`, {
     headers: {
       Authorization: `token ${token}`,
+      Accept: 'application/vnd.github.v3+json',
       'X-GitHub-Api-Version': '2022-11-28',
     },
   });
@@ -180,15 +210,132 @@ export function calculateDuration(startedAt: string | null | undefined, complete
   return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
 }
 
-export async function fetchRecentCommits(config: GitHubConfig, count: number = 5): Promise<Commit[]> {
+export async function fetchRecentCommits(config: GitHubConfig, count: number = 5, page: number = 1): Promise<Commit[]> {
   try {
     const commits = await fetchGitHubAPI(
-      `/repos/${config.owner}/${config.repo}/commits?per_page=${count}`,
+      `/repos/${config.owner}/${config.repo}/commits?per_page=${count}&page=${page}`,
       config
     );
-    return commits as Commit[];
+    
+    if (!Array.isArray(commits)) {
+      console.error('Invalid commits response:', commits);
+      return [];
+    }
+    
+    // Fetch status for each commit in parallel with timeout
+    const commitsWithStatus = await Promise.allSettled(
+      (commits as Commit[]).map(async (commit) => {
+        try {
+          // Use Promise.race to timeout status fetching after 2 seconds
+          const statusPromise = fetchCommitStatus(config, commit.sha);
+          const timeoutPromise = new Promise<null>((resolve) => 
+            setTimeout(() => resolve(null), 2000)
+          );
+          const status = await Promise.race([statusPromise, timeoutPromise]);
+          return { ...commit, status };
+        } catch (error) {
+          // Silently fail and return commit without status
+          return commit;
+        }
+      })
+    );
+    
+    // Extract successful results
+    return commitsWithStatus
+      .filter((result): result is PromiseFulfilledResult<Commit> => result.status === 'fulfilled')
+      .map(result => result.value);
   } catch (error) {
     console.error('Error fetching commits:', error);
+    return [];
+  }
+}
+
+export async function fetchCommitStatus(config: GitHubConfig, sha: string): Promise<CommitStatus | null> {
+  try {
+    const status = await fetchGitHubAPI(
+      `/repos/${config.owner}/${config.repo}/commits/${sha}/status`,
+      config
+    );
+    
+    if (!status || !status.state) {
+      return null;
+    }
+    
+    // The status endpoint returns a combined status
+    // Map the state to our CommitStatus type
+    const validStates: CommitStatus['state'][] = ['success', 'failure', 'pending', 'error'];
+    const state = validStates.includes(status.state) 
+      ? status.state as CommitStatus['state']
+      : null;
+    
+    if (!state) {
+      return null;
+    }
+    
+    // Get the latest status from statuses array if available
+    const latestStatus = Array.isArray(status.statuses) && status.statuses.length > 0 
+      ? status.statuses[status.statuses.length - 1]
+      : null;
+    
+    return {
+      state,
+      context: latestStatus?.context || undefined,
+      description: latestStatus?.description || status.description || undefined,
+      target_url: latestStatus?.target_url || status.target_url || undefined,
+    };
+  } catch (error: any) {
+    // Status endpoint might not exist for all repos or commits, fail silently
+    // 404 is expected for commits without status checks
+    if (error?.message?.includes('404')) {
+      return null;
+    }
+    return null;
+  }
+}
+
+export async function fetchDeployments(config: GitHubConfig): Promise<Deployment[]> {
+  try {
+    const deployments = await fetchGitHubAPI(
+      `/repos/${config.owner}/${config.repo}/deployments?per_page=10`,
+      config
+    );
+    
+    // Fetch status for each deployment
+    const deploymentsWithStatus = await Promise.all(
+      (deployments as any[]).map(async (deployment) => {
+        try {
+          const statuses = await fetchGitHubAPI(
+            `/repos/${config.owner}/${config.repo}/deployments/${deployment.id}/statuses?per_page=1`,
+            config
+          );
+          
+          const latestStatus = statuses[0];
+          return {
+            id: deployment.id,
+            environment: deployment.environment,
+            state: latestStatus?.state || 'pending',
+            created_at: deployment.created_at,
+            updated_at: latestStatus?.updated_at || deployment.created_at,
+            ref: deployment.ref,
+            sha: deployment.sha,
+            task: deployment.task,
+            description: deployment.description,
+            original_environment: deployment.original_environment,
+            url: deployment.url,
+          } as Deployment;
+        } catch (error) {
+          console.error(`Error fetching status for deployment ${deployment.id}:`, error);
+          return {
+            ...deployment,
+            state: 'pending' as const,
+          } as Deployment;
+        }
+      })
+    );
+    
+    return deploymentsWithStatus;
+  } catch (error) {
+    console.error('Error fetching deployments:', error);
     return [];
   }
 }

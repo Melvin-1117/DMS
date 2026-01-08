@@ -121,40 +121,74 @@ export function BuildStatusCard({ status, workflowRun, isLoading }: BuildStatusC
                 </p>
                 
                 {/* Duration */}
-                {workflowRun.started_at && (
+                {workflowRun.created_at && (
                   <p className="font-mono text-sm text-muted-foreground">
                     Duration: <span className="text-foreground">
-                      {calculateDuration(workflowRun.started_at, workflowRun.updated_at) || 'N/A'}
+                      {calculateDuration(workflowRun.started_at || workflowRun.created_at, workflowRun.updated_at) || 'N/A'}
                     </span>
                   </p>
                 )}
 
-                {/* Job Steps Summary for Pending Builds */}
-                {status === 'pending' && workflowRun.jobs && workflowRun.jobs.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-border/50">
-                    <p className="font-mono text-xs text-muted-foreground mb-2">Current Steps:</p>
-                    {workflowRun.jobs.map((job, idx) => {
-                      const activeStep = job.steps?.find(
-                        (step) => step.status === 'in_progress' || step.status === 'queued'
-                      );
-                      const completedSteps = job.steps?.filter((step) => step.status === 'completed').length || 0;
-                      const totalSteps = job.steps?.length || 0;
-                      
-                      if (activeStep) {
-                        return (
-                          <p key={idx} className="font-mono text-xs text-primary">
-                            {job.name}: Step {activeStep.number}/{totalSteps} - {activeStep.name}
-                          </p>
+                {/* Job Breakdown */}
+                {workflowRun.jobs && workflowRun.jobs.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-border/50">
+                    <p className="font-mono text-xs text-muted-foreground mb-3 font-semibold">Jobs:</p>
+                    <div className="space-y-2">
+                      {workflowRun.jobs.map((job, idx) => {
+                        const activeStep = job.steps?.find(
+                          (step) => step.status === 'in_progress' || step.status === 'queued'
                         );
-                      } else if (completedSteps > 0) {
+                        const completedSteps = job.steps?.filter((step) => step.status === 'completed').length || 0;
+                        const totalSteps = job.steps?.length || 0;
+                        const jobDuration = calculateDuration(job.started_at, job.completed_at);
+                        
+                        let jobStatusIcon = null;
+                        let jobStatusColor = 'text-muted-foreground';
+                        
+                        if (job.status === 'completed') {
+                          if (job.conclusion === 'success') {
+                            jobStatusIcon = <CheckCircle2 className="h-4 w-4 text-success" />;
+                            jobStatusColor = 'text-success';
+                          } else if (job.conclusion === 'failure') {
+                            jobStatusIcon = <XCircle className="h-4 w-4 text-destructive" />;
+                            jobStatusColor = 'text-destructive';
+                          } else {
+                            jobStatusIcon = <Clock className="h-4 w-4 text-muted-foreground" />;
+                          }
+                        } else if (job.status === 'in_progress') {
+                          jobStatusIcon = <Clock className="h-4 w-4 text-primary animate-spin" />;
+                          jobStatusColor = 'text-primary';
+                        }
+                        
                         return (
-                          <p key={idx} className="font-mono text-xs text-muted-foreground">
-                            {job.name}: {completedSteps}/{totalSteps} steps completed
-                          </p>
+                          <div key={idx} className="flex items-start justify-between gap-2 p-2 rounded bg-background/50">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                {jobStatusIcon}
+                                <p className={cn("font-mono text-xs font-medium", jobStatusColor)}>
+                                  {job.name}
+                                </p>
+                              </div>
+                              {activeStep && (
+                                <p className="font-mono text-xs text-primary ml-6">
+                                  Step {activeStep.number}/{totalSteps}: {activeStep.name}
+                                </p>
+                              )}
+                              {!activeStep && completedSteps > 0 && (
+                                <p className="font-mono text-xs text-muted-foreground ml-6">
+                                  {completedSteps}/{totalSteps} steps completed
+                                </p>
+                              )}
+                            </div>
+                            {jobDuration && (
+                              <span className="font-mono text-xs text-muted-foreground whitespace-nowrap">
+                                {jobDuration}
+                              </span>
+                            )}
+                          </div>
                         );
-                      }
-                      return null;
-                    })}
+                      })}
+                    </div>
                   </div>
                 )}
 

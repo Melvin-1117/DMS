@@ -55,7 +55,8 @@ export function useNotifications() {
 
 export function useBuildStatusNotifications(
   previousStatus: BuildStatus | null,
-  currentStatus: BuildStatus | null
+  currentStatus: BuildStatus | null,
+  config: { owner: string; repo: string } | null = null
 ) {
   const { notify, requestPermission } = useNotifications();
   const previousStatusRef = useRef<BuildStatus | null>(null);
@@ -70,7 +71,9 @@ export function useBuildStatusNotifications(
   useEffect(() => {
     if (!previousStatusRef.current || !currentStatus) return;
 
-    // Check for transition from success/pending to failure
+    const repoName = config ? `${config.owner}/${config.repo}` : 'repository';
+
+    // Check for transition from pending to failure
     if (
       (previousStatusRef.current === 'success' || previousStatusRef.current === 'pending') &&
       currentStatus === 'failure'
@@ -78,7 +81,7 @@ export function useBuildStatusNotifications(
       requestPermission().then((hasPermission) => {
         if (hasPermission) {
           notify('Build Failed', {
-            body: 'Your CI/CD pipeline has failed. Check the workflow for details.',
+            body: `${repoName}: Your CI/CD pipeline has failed. Check the workflow for details.`,
             tag: 'build-failure',
             requireInteraction: false,
           });
@@ -86,7 +89,27 @@ export function useBuildStatusNotifications(
       });
     }
 
+    // Check for transition from pending to success
+    if (
+      previousStatusRef.current === 'pending' &&
+      currentStatus === 'success'
+    ) {
+      requestPermission().then((hasPermission) => {
+        if (hasPermission) {
+          notify('Build Succeeded', {
+            body: `${repoName}: Your CI/CD pipeline completed successfully!`,
+            tag: 'build-success',
+            requireInteraction: false,
+          });
+        }
+      });
+    }
+
     previousStatusRef.current = currentStatus;
-  }, [currentStatus, notify, requestPermission]);
+  }, [currentStatus, notify, requestPermission, config]);
 }
+
+
+
+
 
