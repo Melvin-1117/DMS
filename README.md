@@ -31,7 +31,7 @@ The app focuses on a clean “status at a glance” experience, combining:
 - **Dynamic Config Modal**  
   Update repository owner/name/token without changing source code.
 - **State Persistence**  
-  Configuration is managed through custom hooks for a smoother UX.
+  Configuration settings are managed through custom hooks for a smoother UX.
 
 ### 🎨 User Experience
 - **shadcn/ui + Radix UI primitives**  
@@ -180,5 +180,6 @@ Based on what’s already present in the repo dependencies and README direction,
 
 ---
 
-## License
-No license file was detected in the repository metadata. Add a `LICENSE` file if you intend to open-source this project.
+## 👨‍💻 Developed By
+
+**Melvin**
