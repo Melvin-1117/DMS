@@ -1,89 +1,112 @@
-📊 DSM - Development Status Monitor
+📊 DSM – Development Status Monitor
+
 A modern, real-time dashboard designed to track GitHub repository activity, build statuses, and commit history through a sleek, unified interface.
 
-📱 Overview
-DSM (Development Status Monitor) is a web-based application built with React, Vite, and TypeScript. It leverages the GitHub API to provide developers and stakeholders with a high-level overview of project health, featuring real-time commit feeds, build status indicators, and repository configuration management.
+📱 OVERVIEW
 
-✨ Key Features
+DSM (Development Status Monitor) is a web-based application built with React, Vite, and TypeScript. It leverages the GitHub REST API to provide developers and stakeholders with a high-level overview of project health, featuring real-time commit feeds, build status indicators, and repository configuration management.
+
+✨ KEY FEATURES
+
 🎯 Project Monitoring
-Live Commit Feed: Track the latest code changes with detailed commit messages, author information, and timestamps.
 
-Build Status Cards: Visual indicators of current build health and deployment status.
+• Live Commit Feed
+Track the latest code changes with detailed commit messages, author information, and timestamps.
 
-Repository Integration: Seamlessly connects to GitHub repositories using Personal Access Tokens (PAT).
+• Build Status Cards
+Visual indicators of current build health and deployment status.
+
+• Repository Integration
+Seamlessly connects to GitHub repositories using Personal Access Tokens (PAT).
 
 🛠️ Configuration & Customization
-Dynamic Config Modal: Easily update repository owners, names, and access tokens without touching the code.
 
-State Persistence: Configuration settings are managed via custom hooks for a reactive user experience.
+• Dynamic Config Modal
+Easily update repository owners, names, and access tokens without modifying the source code.
+
+• State Persistence
+Configuration settings are managed via custom hooks for a reactive and smooth user experience.
 
 🎨 User Experience
-Shadcn/UI Integration: Built with a premium component library including accessible accordions, dialogs, cards, and tooltips.
 
-Responsive Design: Fully optimized for mobile and desktop viewing using Tailwind CSS and a dedicated use-mobile hook.
+• Shadcn/UI Integration
+Built with a premium component library including accessible accordions, dialogs, cards, and tooltips.
 
-Interactive UI: Features toast notifications for system feedback and sleek loading skeletons for asynchronous data.
+• Responsive Design
+Fully optimized for mobile and desktop viewing using Tailwind CSS and a dedicated use-mobile hook.
 
-🛠️ Technical Architecture
-Frontend
-Framework: React 18 (TypeScript)
+• Interactive UI
+Includes toast notifications for system feedback and sleek loading skeletons for asynchronous data handling.
 
+🛠️ TECHNICAL ARCHITECTURE
+
+Frontend Framework: React 18 (TypeScript)
 Build Tool: Vite
-
-Styling: Tailwind CSS with tailwindcss-animate for smooth transitions
-
-State Management: TanStack Query (React Query) for efficient data fetching and caching
-
+Styling: Tailwind CSS + tailwindcss-animate
+State Management: TanStack Query (React Query)
 Routing: React Router DOM
-
 Components: Radix UI primitives via Shadcn/UI
+Backend Integration: GitHub REST API
+Utilities: Custom GitHub hooks & helper functions
 
-Backend & API
-Integration: GitHub REST API
+🚀 GETTING STARTED
 
-Utilities: Custom GitHub hooks and utility functions for API communication
+📌 Prerequisites
 
-🚀 Getting Started
-Prerequisites
-Node.js (v18 or higher)
+• Node.js (v18 or higher)
+• npm, yarn, or Bun (recommended)
 
-npm, yarn, or Bun (recommended)
+📥 Installation
 
-Installation
 Clone the repository:
 
-Bash
 git clone https://github.com/melvin-1117/dsm.git
+
 cd dsm
+
 Install dependencies:
 
-Bash
 npm install
-# or
+
+or
+
 bun install
-Run the development server:
 
-Bash
+▶️ Run Development Server
+
 npm run dev
-Building for Production
-Bash
+
+🏗️ Build for Production
+
 npm run build
+
 🗂️ Project Structure
-Plaintext
+
 src/
-├── components/         # UI Components (Cards, Feeds, Modals)
-│   └── ui/             # Shadcn/UI primitive components
-├── hooks/              # Custom React hooks (useGitHub, use-mobile)
-├── lib/                # Utility functions and API clients
-├── pages/              # Application views (Index, NotFound)
-├── App.tsx             # Main application routing and providers
-└── main.tsx            # Entry point
-🚦 Current Status
-✅ Completed: Core UI framework, GitHub API integration, Repository configuration, Responsive Layout.
+├── components/ UI Components (Cards, Feeds, Modals)
+│ └── ui/ Shadcn/UI primitive components
+├── hooks/ Custom React hooks (useGitHub, use-mobile)
+├── lib/ Utility functions and API clients
+├── pages/ Application views (Index, NotFound)
+├── App.tsx Main routing & providers
+└── main.tsx Application entry point
 
-🔄 In Progress: Advanced analytics charts (Recharts integration), dark mode enhancements.
+🚦 CURRENT STATUS
 
-📋 Planned: Multi-repository support, CI/CD pipeline visualizer for GitHub Actions.
+✅ Completed
+• Core UI framework
+• GitHub API integration
+• Repository configuration
+• Responsive layout
 
-Developed by Melvin 🚀
-Monitoring development, one commit at a time.
+🔄 In Progress
+• Advanced analytics charts (Recharts integration)
+• Dark mode enhancements
+
+📋 Planned
+• Multi-repository support
+• CI/CD pipeline visualizer for GitHub Actions
+
+👨‍💻 Developed By
+
+Melvin 🚀
